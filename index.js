@@ -5,6 +5,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.get("/", (req, res) => {
+  res.send("BFHL API is running");
+});
+
+
+app.get("/bfhl", (req, res) => {
+  res.send("Use POST method for /bfhl");
+});
+
+
 function isValidEdge(s) {
   if (!s || typeof s !== "string") return false;
   s = s.trim();
@@ -14,8 +24,10 @@ function isValidEdge(s) {
   return true;
 }
 
+
 app.post("/bfhl", (req, res) => {
   const input = Array.isArray(req.body.data) ? req.body.data : [];
+
 
   const cleaned = input.map(x => (typeof x === "string" ? x.trim() : ""));
   const invalid_entries = [];
@@ -39,18 +51,19 @@ app.post("/bfhl", (req, res) => {
     }
   }
 
+
   const children = new Map();
   const parentOf = new Map();
 
   for (const e of unique) {
     const [p, c] = e.split("->");
     if (!children.has(p)) children.set(p, new Set());
+
     if (!parentOf.has(c)) {
       parentOf.set(c, p);
       children.get(p).add(c);
     }
   }
-
   const nodes = new Set();
   for (const e of unique) {
     const [p, c] = e.split("->");
@@ -58,6 +71,7 @@ app.post("/bfhl", (req, res) => {
     nodes.add(c);
   }
 
+  
   const roots = [...nodes].filter(n => !parentOf.has(n));
 
   function buildFrom(root) {
@@ -68,12 +82,15 @@ app.post("/bfhl", (req, res) => {
         hasCycle = true;
         return {};
       }
+
       path.add(node);
       const obj = {};
       const kids = children.get(node) || new Set();
+
       for (const k of kids) {
         obj[k] = dfs(k, new Set(path));
       }
+
       return obj;
     }
 
@@ -82,8 +99,12 @@ app.post("/bfhl", (req, res) => {
     function depth(node) {
       const kids = children.get(node) || new Set();
       if (kids.size === 0) return 1;
+
       let mx = 0;
-      for (const k of kids) mx = Math.max(mx, depth(k));
+      for (const k of kids) {
+        mx = Math.max(mx, depth(k));
+      }
+
       return 1 + mx;
     }
 
@@ -94,6 +115,7 @@ app.post("/bfhl", (req, res) => {
       has_cycle: hasCycle || undefined
     };
   }
+
 
   let hierarchies = [];
 
@@ -129,6 +151,7 @@ app.post("/bfhl", (req, res) => {
     }
   }
 
+  
   return res.json({
     user_id: "deepak_24042006",
     email_id: "sp9654@srmist.edu.in",
